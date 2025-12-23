@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chat God | Ultra Smooth Edition</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600&family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        :root { 
+            --sidebar-bg: #131314; --main-bg: #0e0e0e; --text-main: #e3e3e3; 
+            --input-bg: #1e1f20; --gemini-blue: #4285f4; 
+            --gemini-gradient: linear-gradient(90deg, #4285f4, #9b72cb, #d96570);
+            /* Curve สำหรับความ Smooth */
+            --bezier: cubic-bezier(0.4, 0, 0.2, 1);
+            --transition: all 0.4s var(--bezier);
+        }
+
+        /* --- Animations --- */
+        @keyframes msgFadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+
+        @keyframes bgRotate {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        * { box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; height: 100%; width: 100%; background: var(--main-bg); color: var(--text-main); font-family: 'Sarabun', sans-serif; overflow: hidden; }
+        
+        .layout { display: flex; height: 100vh; width: 100vw; position: relative; }
+
+        /* --- Sidebar Smoothness --- */
+        .sidebar { 
+            width: 260px; background: var(--sidebar-bg); display: flex; flex-direction: column; 
+            padding: 15px; border-right: 1px solid #222; 
+            transition: transform 0.5s var(--bezier), visibility 0.5s;
+            z-index: 100;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { position: absolute; left: -260px; height: 100%; visibility: hidden; }
+            .sidebar.open { transform: translateX(260px); visibility: visible; }
+        }
+
+        .btn-new { 
+            padding: 12px; background: #1a1a1c; border-radius: 50px; border: 1px solid #333; 
+            color: white; cursor: pointer; text-align: center; margin-bottom: 20px; 
+            transition: var(--transition); font-size: 14px;
+        }
+        .btn-new:hover { background: #333; transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+        .btn-new:active { transform: scale(0.95); }
+
+        /* --- Main Content --- */
+        .main-content { flex: 1; display: flex; flex-direction: column; position: relative; width: 100%; overflow: hidden; }
+        
+        header { 
+            padding: 15px 20px; border-bottom: 1px solid #222; display: flex; 
+            align-items: center; justify-content: space-between; background: var(--main-bg);
+            z-index: 10;
+        }
+        header .logo { 
+            background: var(--gemini-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+            font-weight: bold; font-size: 1.2rem;
+            animation: bgRotate 10s linear infinite;
+        }
+        
+        #menu-toggle { display: none; cursor: pointer; color: #888; font-size: 20px; margin-right: 15px; transition: color 0.3s; }
+        #menu-toggle:hover { color: white; }
+        @media (max-width: 768px) { #menu-toggle { display: block; } }
+
+        /* --- Chat Window & Messages Smoothness --- */
+        #chat-window { flex: 1; overflow-y: auto; padding: 10px 0; scroll-behavior: smooth; }
+        .message-row { 
+            display: flex; justify-content: center; padding: 20px 15px; width: 100%; 
+            border-bottom: 1px solid #161616;
+            animation: msgFadeIn 0.6s var(--bezier) forwards;
+        }
+        .message-container { width: 100%; max-width: 800px; display: flex; gap: 15px; }
+        
+        .avatar { 
+            width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; 
+            justify-content: center; font-size: 10px; flex-shrink: 0; transition: transform 0.3s;
+        }
+        .avatar:hover { transform: rotate(15deg) scale(1.1); }
+        .ai-avatar { background: var(--gemini-gradient); color: white; box-shadow: 0 0 10px rgba(66, 133, 244, 0.3); }
+        .user-avatar { background: #444; }
+
+        .text-content { font-size: 15.5px; line-height: 1.7; color: #d1d1d1; flex: 1; overflow-wrap: break-word; transition: color 0.3s; }
+
+        /* --- Input Box Smoothness --- */
+        .input-wrapper { padding: 20px; background: linear-gradient(transparent, var(--main-bg) 40%); }
+        .input-box { 
+            width: 100%; max-width: 800px; background: var(--input-bg); border-radius: 24px; 
+            border: 1px solid #333; display: flex; padding: 8px 16px; margin: 0 auto; 
+            align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: border-color 0.4s, box-shadow 0.4s;
+        }
+        .input-box:focus-within { border-color: #444; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+        
+        textarea { 
+            flex: 1; background: transparent; border: none; color: white; padding: 8px; 
+            outline: none; resize: none; font-family: inherit; font-size: 16px; max-height: 200px;
+            transition: height 0.2s ease;
+        }
+        .btn-send { 
+            background: transparent; border: none; color: var(--gemini-blue); cursor: pointer; 
+            font-size: 22px; padding: 5px; transition: var(--transition); opacity: 0.6;
+        }
+        .btn-send:hover { opacity: 1; transform: scale(1.1) rotate(-10deg); color: #fff; }
+
+        #loading { 
+            display: none; text-align: center; color: var(--gemini-blue); font-size: 13px; 
+            margin-bottom: 10px; position: absolute; width: 100%; bottom: 95px; 
+            animation: pulse 1.5s infinite ease-in-out;
+            font-weight: 600;
+        }
+        
+        /* Overlay Smoothness */
+        #overlay { 
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); 
+            z-index: 90; opacity: 0; transition: opacity 0.5s var(--bezier);
+            backdrop-filter: blur(4px);
+        }
+        #overlay.active { display: block; opacity: 1; }
+    </style>
+</head>
+<body>
+
+<div id="overlay"></div>
+
+<div class="layout">
+    <div class="sidebar" id="sidebar">
+        <div class="btn-new" id="btn-new">＋ ล้างการสนทนา</div>
+        <div style="font-size: 11px; color: #555; text-align: center;">Local Session (No Database)</div>
+    </div>
+
+    <div class="main-content">
+        <header>
+            <div style="display: flex; align-items: center;">
+                <div id="menu-toggle">☰</div>
+                <div class="logo">Chat God</div>
+            </div>
+        </header>
+
+        <div id="chat-window"></div>
+        <div id="loading">✨ Chat God กำลังคิด...</div>
+
+        <div class="input-wrapper">
+            <div class="input-box">
+                <textarea id="user-input" rows="1" placeholder="ถามอะไรผมก็ได้..."></textarea>
+                <button id="btn-send" class="btn-send">➤</button>
+            </div>
+            <div style="font-size: 10px; color: #444; text-align: center; margin-top: 10px;">AI อาจให้ข้อมูลที่คลาดเคลื่อนได้</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let chatHistory = [];
+
+    async function chat() {
+        const input = document.getElementById('user-input');
+        const text = input.value.trim();
+        if(!text) return;
+
+        addMsg(text, 'user');
+        input.value = '';
+        input.style.height = 'auto';
+        chatHistory.push({ role: "user", content: text });
+        
+        const loader = document.getElementById('loading');
+        loader.style.display = 'block';
+
+        try {
+            const apiUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+                ? 'http://localhost:3000/api/chat' 
+                : '/api/chat';
+
+            const res = await fetch(apiUrl, { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ messages: chatHistory })
+            });
+
+            const data = await res.json();
+            const aiMsg = data.choices[0].message.content;
+            
+            loader.style.display = 'none';
+            addMsg(aiMsg, 'ai');
+            chatHistory.push({ role: "assistant", content: aiMsg });
+        } catch(e) { 
+            loader.style.display = 'none';
+            addMsg("❌ **Connection Error:** ลองรัน Server ใหม่นะ!", "ai"); 
+        }
+    }
+
+    function addMsg(text, role) {
+        const win = document.getElementById('chat-window');
+        const row = document.createElement('div'); 
+        row.className = 'message-row';
+        
+        const htmlContent = role === 'ai' ? marked.parse(text) : text.replace(/\n/g, '<br>');
+        
+        row.innerHTML = `
+            <div class="message-container">
+                <div class="avatar ${role==='user'?'user-avatar':'ai-avatar'}">
+                    ${role==='user'?'YOU':'✨'}
+                </div>
+                <div class="text-content">${htmlContent}</div>
+            </div>`;
+            
+        win.appendChild(row);
+        
+        renderMathInElement(row.querySelector('.text-content'), {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false}
+            ]
+        });
+        
+        // เลื่อนลงแบบ Smooth
+        setTimeout(() => {
+            win.scrollTo({ top: win.scrollHeight, behavior: 'smooth' });
+        }, 100);
+    }
+
+    // --- UI Control ---
+    document.getElementById('btn-send').onclick = chat;
+    const userInput = document.getElementById('user-input');
+    userInput.onkeydown = (e) => {
+        if(e.key === 'Enter' && !e.shiftKey && window.innerWidth > 768) {
+            e.preventDefault();
+            chat();
+        }
+    };
+
+    userInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+    });
+
+    document.getElementById('btn-new').onclick = () => {
+        chatHistory = [];
+        document.getElementById('chat-window').innerHTML = '';
+        if(window.innerWidth <= 768) toggleMenu();
+    };
+
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const menuToggle = document.getElementById('menu-toggle');
+
+    function toggleMenu() {
+        const isOpen = sidebar.classList.toggle('open');
+        if (isOpen) {
+            overlay.style.display = 'block';
+            setTimeout(() => overlay.classList.add('active'), 10);
+        } else {
+            overlay.classList.remove('active');
+            setTimeout(() => overlay.style.display = 'none', 500);
+        }
+    }
+
+    menuToggle.onclick = toggleMenu;
+    overlay.onclick = toggleMenu;
+</script>
+</body>
+</html>
